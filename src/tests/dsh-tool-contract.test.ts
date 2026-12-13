@@ -80,7 +80,7 @@ const DIVERGENCES: readonly Divergence[] = [
     native: "explicit model selection follows the Host subagent-model-selection policy",
     ours: "provider/model/effort are preflighted and passed directly to the activation",
     reason:
-      "Role-based workflows need cross-route delegation without a separate global Host setting; see the plugin-owned-delegation-authority decision.",
+      "Role-based workflows need cross-route delegation without a separate global Host setting; see docs/adr/0015-let-the-plugin-authorize-delegation-routes.md.",
     check: () => {
       // planDelegation and startChild route forwarding are covered in subagent.test.ts.
       // Whether the Host still leaves authorization to the tool is an upgrade review.
@@ -162,9 +162,9 @@ describe("mirrored DSH tool facts", () => {
     expect(packageFile(CONTROL, "src/index.ts")).toContain("interrupt_agent");
   });
 
-  it("keeps host service calls available when a session selects another execution environment", () => {
+  it("declares every mirrored tool independent of the selected execution host", () => {
     for (const name of [DELEGATION, CONTROL]) {
-      expect(packageFile(name, "src/index.ts")).toContain("environment: 'independent'");
+      expect(packageFile(name, "src/index.ts")).toContain("host: 'independent'");
     }
     const tools = [
       createPstackSubagentTool({} as Parameters<typeof createPstackSubagentTool>[0]),
@@ -173,7 +173,7 @@ describe("mirrored DSH tool facts", () => {
       createPstackRolesTool("."),
     ];
     for (const tool of tools) {
-      expect(tool.environment, tool.name).toBe("independent");
+      expect(tool.host, tool.name).toBe("independent");
     }
   });
 });
