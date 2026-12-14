@@ -119,15 +119,18 @@ const DIVERGENCES: readonly Divergence[] = [
   },
   {
     topic: "maxDepth",
-    native: "accepts a number or 'provider-managed', and omission reads the Host depth setting",
-    ours: "accepts a positive integer or null, with a per-call cap bounded by the explicit row limit, falling back to the Host default; 'provider-managed' is rejected",
+    native:
+      "accepts a non-negative integer (0 forbids delegation) or 'provider-managed' in its row config, and its model surface has no per-call depth",
+    ours: "accepts a positive integer or 'provider-managed' and adds a per-call maxDepth, bounded by a numeric row limit; a zero row is rejected",
     reason:
-      "pstack rows configure a numeric cap. 'provider-managed' exists for out-of-process providers that own their recursion budget, which this bundle does not target.",
+      "A caller can tighten one delegation's recursion budget without editing deployment config; 'provider-managed' keeps the native meaning, and rejecting a zero row fails at load instead of leaving a tool that cannot delegate.",
     check: () => {
-      expect(() => normalizeConfig({ provider: "spawn", maxDepth: "provider-managed" })).toThrow(
-        /maxDepth/,
+      expect(normalizeConfig({ provider: "spawn", maxDepth: "provider-managed" }).maxDepth).toBe(
+        "provider-managed",
       );
       expect(normalizeConfig({ provider: "spawn", maxDepth: 2 }).maxDepth).toBe(2);
+      expect(() => normalizeConfig({ provider: "spawn", maxDepth: 0 })).toThrow(/maxDepth/);
+      expect(() => normalizeConfig({ provider: "spawn", maxDepth: 1.5 })).toThrow(/maxDepth/);
     },
   },
 ];
