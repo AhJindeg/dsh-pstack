@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ToolArgsError } from "@deepseek-ai/dsh-tools";
 import type { Agent } from "@deepseek-ai/dsh-agent";
+import type { Context } from "@deepseek-ai/cordis";
+import type { SubagentProvider } from "@deepseek-ai/dsh-subagent";
+import type { AssembleContext } from "@deepseek-ai/dsh-system-prompt";
 import { readConfiguredRoles } from "../roles/role-store.ts";
 import {
+  apply,
   createPstackInterruptTool,
   createPstackSubagentTool,
   normalizeConfig,
@@ -20,6 +23,12 @@ vi.mock("../roles/role-store.ts", async (importOriginal) => ({
 }));
 
 const parent = { id: "parent-1", session: { id: "parent-1" } } as unknown as Agent;
+const spawn: SubagentProvider = {
+  name: "spawn",
+  capabilities: { agentOptions: true, agentPreset: true, depthLimit: true, outputSchema: true },
+  inheritsParentContext: false,
+  continuable: true,
+};
 
 function args(overrides: Partial<DelegationArgs> = {}): DelegationArgs {
   return {
@@ -30,7 +39,6 @@ function args(overrides: Partial<DelegationArgs> = {}): DelegationArgs {
     provider: null,
     model: null,
     reasoningEffort: null,
-    maxDepth: null,
     ...overrides,
   };
 }
@@ -39,11 +47,7 @@ function fakeRuntime(overrides: Partial<DelegationRuntime> = {}): DelegationRunt
   return {
     subagents: {
       startActivation: async () => ({ childId: "child-1", name: "agent-1" }),
-      getProvider: () => ({
-        name: "spawn",
-        capabilities: { agentOptions: true, agentPreset: true, depthLimit: true },
-        inheritsParentContext: false,
-      }),
+      getProvider: () => spawn,
       resolveMaxDepth: (configured?: number | "provider-managed") =>
         configured === "provider-managed" ? undefined : (configured ?? 1),
       resolveName: async (_caller: unknown, name: string) => name,
@@ -62,10 +66,14 @@ describe("normalizeConfig", () => {
     expect(normalizeConfig(undefined)).toEqual({ provider: "spawn" });
   });
 
-  it("keeps provider and a valid maxDepth", () => {
+  it("keeps provider and a non-negative maxDepth", () => {
     expect(normalizeConfig({ provider: "spawn", maxDepth: 2 })).toEqual({
       provider: "spawn",
       maxDepth: 2,
+    });
+    expect(normalizeConfig({ provider: "spawn", maxDepth: 0 })).toEqual({
+      provider: "spawn",
+      maxDepth: 0,
     });
   });
 
@@ -76,9 +84,10 @@ describe("normalizeConfig", () => {
     });
   });
 
-  it("rejects an empty provider or a non-positive maxDepth", () => {
+  it("rejects an empty provider or an invalid maxDepth", () => {
     expect(() => normalizeConfig({ provider: "" })).toThrow(/provider/);
-    expect(() => normalizeConfig({ provider: "spawn", maxDepth: 0 })).toThrow(/maxDepth/);
+    expect(() => normalizeConfig({ provider: "spawn", maxDepth: -1 })).toThrow(/maxDepth/);
+    expect(() => normalizeConfig({ provider: "spawn", maxDepth: 1.5 })).toThrow(/maxDepth/);
     expect(() => normalizeConfig({ provider: "spawn", maxDepth: "auto" })).toThrow(/maxDepth/);
   });
 });
@@ -99,7 +108,6 @@ describe("parseDelegationArgs", () => {
         provider: "cpa",
         model: "m",
         reasoning_effort: "high",
-        maxDepth: 2,
       }),
     ).toEqual({
       description: "d",
@@ -109,7 +117,6 @@ describe("parseDelegationArgs", () => {
       provider: "cpa",
       model: "m",
       reasoningEffort: "high",
-      maxDepth: 2,
     });
   });
 
@@ -130,14 +137,6 @@ describe("parseDelegationArgs", () => {
     expect(() =>
       parseDelegationArgs({ description: "d", prompt: "p", agent_preset: "nope" }),
     ).toThrow(/unknown agent preset/);
-  });
-
-  it("rejects a maxDepth that is not a positive safe integer", () => {
-    for (const value of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(() => parseDelegationArgs({ description: "d", prompt: "p", maxDepth: value })).toThrow(
-        /positive safe integer/,
-      );
-    }
   });
 
   it("rejects a name outside the native child naming rule", () => {
@@ -168,39 +167,17 @@ describe("planDelegation", () => {
       reasoningEffort: "high",
     });
   });
-
-  it("caps maxDepth by the resolved limit and the row config", () => {
-    expect(planDelegation(args(), fakeRuntime(), { provider: "spawn", maxDepth: 2 }).maxDepth).toBe(
-      2,
-    );
-    expect(
-      planDelegation(args({ maxDepth: 1 }), fakeRuntime(), { provider: "spawn", maxDepth: 2 })
-        .maxDepth,
-    ).toBe(1);
-    expect(() =>
-      planDelegation(args({ maxDepth: 3 }), fakeRuntime(), { provider: "spawn", maxDepth: 2 }),
-    ).toThrow(/exceeds the delegation limit/);
-  });
-
-  it("defers depth to the provider for a provider-managed row", () => {
-    const config = { provider: "spawn", maxDepth: "provider-managed" } as const;
-    expect(planDelegation(args(), fakeRuntime(), config).maxDepth).toBeUndefined();
-    expect(planDelegation(args({ maxDepth: 3 }), fakeRuntime(), config).maxDepth).toBe(3);
-  });
 });
 
 describe("startChild", () => {
-  it("checks capabilities, preflights the route, and starts one activation", async () => {
+  it("reads the current Host depth limit after preflighting the route", async () => {
+    let hostLimit = 2;
     const specs: unknown[] = [];
     const calls: unknown[] = [];
     const runtime = fakeRuntime({
       subagents: {
-        getProvider: () => ({
-          name: "spawn",
-          capabilities: { agentOptions: true, agentPreset: true, depthLimit: true },
-          inheritsParentContext: false,
-        }),
-        resolveMaxDepth: (configured?: number) => configured ?? 1,
+        getProvider: () => spawn,
+        resolveMaxDepth: (configured?: number) => configured ?? hostLimit,
         startActivation: async (spec: unknown) => {
           specs.push(spec);
           return { childId: "child-1", name: "agent-1" };
@@ -209,6 +186,7 @@ describe("startChild", () => {
       llm: {
         resolveCallConfig: async (request: unknown) => {
           calls.push(request);
+          hostLimit = 0;
           return request as never;
         },
       } as unknown as DelegationRuntime["llm"],
@@ -232,6 +210,7 @@ describe("startChild", () => {
       provider: "spawn",
       delivery: "parent",
       name: "scout",
+      maxDepth: 0,
       agentOptions: { provider: "cpa", model: "m", reasoningEffort: "high" },
     });
     expect(record).toEqual({ kind: "activation", name: "agent-1" });
@@ -268,6 +247,7 @@ describe("createPstackSubagentTool", () => {
     expect(parameters.required).toEqual(["description", "prompt"]);
     expect(parameters.properties).toHaveProperty("reasoning_effort");
     expect(parameters.properties).not.toHaveProperty("reasoningEffort");
+    expect(parameters.properties).not.toHaveProperty("maxDepth");
   });
 
   it("enforces the calling session's restriction on the current provider and model pair", async () => {
@@ -362,16 +342,75 @@ describe("pstack interrupt tool", () => {
 });
 
 describe("delegation depth policy", () => {
-  it("reports a per-call limit above the row limit as an argument error", () => {
-    expect(() =>
-      planDelegation(args({ maxDepth: 3 }), fakeRuntime(), { provider: "spawn", maxDepth: 2 }),
-    ).toThrow(ToolArgsError);
+  it.each([
+    [undefined, 1],
+    [0, 0],
+    [2, 2],
+    ["provider-managed", undefined],
+  ] as const)("dispatches the resolved limit for %s", async (maxDepth, expected) => {
+    const runtime = fakeRuntime();
+    const start = vi.spyOn(runtime.subagents, "startActivation");
+    const plan = planDelegation(args(), runtime, { provider: "spawn", maxDepth });
+    await startChild(parent, plan, runtime, new AbortController().signal);
+    const spec = start.mock.calls[0]![0];
+    if (expected === undefined) expect(spec).not.toHaveProperty("maxDepth");
+    else expect(spec.maxDepth).toBe(expected);
   });
 
-  it("uses the explicit row limit and falls back to the Host default", () => {
-    expect(planDelegation(args(), fakeRuntime(), { provider: "spawn", maxDepth: 2 }).maxDepth).toBe(
-      2,
-    );
-    expect(planDelegation(args(), fakeRuntime(), { provider: "spawn" }).maxDepth).toBe(1);
+  function pluginContext() {
+    const { subagents, llm } = fakeRuntime();
+    const getProvider = vi.spyOn(subagents, "getProvider");
+    const on = vi.fn<(name: string, listener: (provider: SubagentProvider) => void) => void>();
+    const context = vi.fn<(entry: { text: (context: AssembleContext) => string }) => void>();
+    const ctx = {
+      subagents,
+      llm,
+      on,
+      tools: { register: vi.fn() },
+      systemPrompt: { context, getContextOrder: () => 1 },
+    } as unknown as Context;
+    return { ctx, getProvider, on, context };
+  }
+
+  const atDepth = (delegationDepth: number) => ({
+    agent: { options: {}, session: { header: { delegationDepth } } } as unknown as Agent,
+  });
+
+  it("warns at the cap only while the configured provider is registered", () => {
+    const { ctx, getProvider, context } = pluginContext();
+    getProvider.mockReturnValue(undefined);
+    apply(ctx, { provider: "spawn", maxDepth: 2 });
+    const { text } = context.mock.calls[0]![0];
+    expect(text(atDepth(2))).toBe("");
+    getProvider.mockReturnValue(spawn);
+    expect(text({})).toBe("");
+    expect(text(atDepth(1))).toBe("");
+    expect(text(atDepth(2))).toContain("Do not call `pstack_subagent` at this depth");
+    expect(text(atDepth(3))).toContain("current 3, maximum 2");
+    getProvider.mockReturnValue(undefined);
+    expect(text(atDepth(2))).toBe("");
+  });
+
+  const unsupported = { ...spawn, capabilities: { ...spawn.capabilities, depthLimit: false } };
+
+  it("requires depth support at load and on late registration of the configured provider", () => {
+    const initial = pluginContext();
+    initial.getProvider.mockReturnValue(unsupported);
+    expect(() => apply(initial.ctx, { provider: "spawn", maxDepth: 0 })).toThrow(/depthLimit/);
+
+    const late = pluginContext();
+    late.getProvider.mockReturnValue(undefined);
+    apply(late.ctx, { provider: "spawn" });
+    const [event, added] = late.on.mock.calls[0]!;
+    expect(event).toBe("subagent/provider-added");
+    expect(() => added({ ...unsupported, name: "other" })).not.toThrow();
+    expect(() => added(unsupported)).toThrow(/depthLimit/);
+  });
+
+  it("leaves provider-managed depth to a backend without depth support", () => {
+    const { ctx, getProvider, context } = pluginContext();
+    getProvider.mockReturnValue(unsupported);
+    apply(ctx, { provider: "spawn", maxDepth: "provider-managed" });
+    expect(context.mock.calls[0]![0].text(atDepth(3))).toBe("");
   });
 });
