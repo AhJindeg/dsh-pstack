@@ -1,51 +1,48 @@
-# 运行
+# 准备和复跑
 
-配置以 [config.example.ts](../config.example.ts) 和 `runner/types.ts` 为准。复制为本地 `playground/config.ts`，确认模型选择后执行 `vp run playground:doctor`；需要时用 `vp run playground:image` 构建与运行时匹配的镜像。
+验证场景前先读目标场景的 `steps` 和 `rubric`。按 [config.example.ts](../config.example.ts) 准备本地 `playground/config.ts`。发送任何模型消息前，与用户确认主模型、推理等级和涉及的子代理路由；纯 UI 检查不发送消息。执行 `vp run playground:doctor`，缺镜像时执行 `vp run playground:image`。
 
-## 批次
-
-按 `prepare → bootstrap → run-batch → collect` 串行执行。native 先生成基准树：
+## 按场景准备
 
 ```sh
-vp run native:generate
-vp run playground:prepare -- --variant native --environment base --reset
-vp run playground:bootstrap -- --variant native --environment base --all
-vp run playground:run-batch -- --variant native --environment base --full
-vp run playground:collect -- --variant native --environment base
+vp run playground:prepare -- --variant adapted --environment base --list
+vp run build
+vp run playground:prepare -- --variant adapted --environment base --scenarios poteto-session-scope,poteto-checkpoint-reminder
 ```
 
-adapted 先 `vp run build`，再按同样顺序把 variant 改成 `adapted`；`prepare` 安装当前打包产物。其他 environment 以 `runner/scenario/environments.ts` 和场景适用范围为准。
+`--list` 只列适用场景，不读取本地模型配置。native 先执行 `vp run native:generate`，再用 `--variant native` 准备；对照环境见 [environments.ts](../runner/scenario/environments.ts)。每个选中的场景启动一个独立 Docker 容器，每次准备的场景数由操作者按机器容量决定。单次准备按选择顺序分配连续端口；同时准备另一组时用 `--port` 指定不同的起始端口。
 
-`--full` 运行该组合的全部适用场景，`--scenarios a,b` 只运行选中场景。批次结束后核对本地执行记录，再按 [judge.md](./judge.md) 分析并更新结果。执行或断言失败返回非零，记录齐全时仍可收集已有截图并分析原因。
+准备阶段写入模型、推理等级、标准 Agent 预设、[场景权限](./scenarios.md#编写)、角色、场景初值和资料，再输出各 worker 的 URL、工作区和 home。URL 带认证信息，仅限本地使用。容器内 `HOME` 和 `DSH_HOME` 都是 `/dsh/home`，场景工作目录挂载在 DSH 根据 `workspace-controller.documentsDirectory` 建立的默认工作区。
 
-`collect` 默认只读当前批次，缺少本批记录时报错，不拿更早结果填充；显式传 `--scenarios` 时改为选择各场景最近的一条记录。它只把截图复制为 `results/<id>/<variant>-<environment>.png`，不写 JSON、不改 `result.md`、不清理未选中场景；阻塞记录没有截图时删除该组合旧图。
+场景定义和判据不挂载。为避免挂载和安装记录透露场景名，容器和挂载源目录使用摘要标识，取证以 `prepare` 输出的 home 和工作区为准。每个场景使用独立的 profile 副本。停止和重跑仍使用场景 id；核实文件权限时查看会话的 `sandbox/mode`，不同权限在页面上都可能显示为 `Unattended`。
 
-单独运行前，先按对应变体和环境执行 `prepare`。可以用 `bootstrap` 预检浏览器、模型和推理档位。运行后显式选择要收集的最近记录。
+## 执行与取证
+
+1. 按 [ui.md](./ui.md) 创建独立浏览器 session 并打开该场景的 URL；场景已有 worker 时直接使用，临时 UI 检查才使用 ui worker。确认界面工作区是容器内的工作目录，宿主未自动建立时在界面中添加该路径；侧栏折叠时先展开，需要新建会话时在目标工作区下创建，首轮从该工作区发出。核对实际预设、模型和推理等级，初值不符先查配置，不手动调到预期值掩盖问题。页面停在登录或认证错误时，先检查 provider 凭据、`copyCredentials` 和 `credentialsFile` 配置。
+2. 按场景 `steps` 在真实页面逐项操作，只把任务本身发给被测会话；记录每次操作前后的会话身份、应出现和不应出现的行为。被测会话弹出提问卡片时，按场景 `steps` 的要求作答；场景未指定时选择推荐项或第一项，没有选项时输入明确的默认回复（例如「按你的最佳判断继续」）并提交，记录每项问答。
+3. 主回合结束后若还有异步子代理，等子代理结束后再截图和判定；场景 `steps` 或 `rubric` 对等待时点有明确要求时按场景要求。需要查看实际进度或工具调用时，按 [judge.md](./judge.md) 的方法读取 prepare 输出 home 下的原始会话记录；持续无进展或偏离时停止并记录原因。
+4. 按 [judge.md](./judge.md) 核对本次会话、截图和产物，更新单项结果与索引。结束后按 [ui.md](./ui.md) 关闭浏览器 session，再停止容器；停止保留本地文件。
 
 ```sh
-vp run playground:run -- --worker 0 --scenario <id> --variant native --environment base
-vp run playground:collect -- --variant native --environment base --scenarios <id>
+vp run playground:stop -- --variant adapted --environment base --scenario poteto-session-scope
+vp run playground:stop -- --variant adapted --environment base
 ```
 
-预检和场景执行会自行管理浏览器并保存整页截图。场景截图会先加高视口，让会话滚动区展开。
+省略 `--scenario` 停止该组合全部 worker。再次准备已有场景须先完成取证，再给准备命令加 `--reset`，只清空本次所选场景的 home、会话和工作区。中断准备后也按此重建。
 
-运行记录与 session 位置由命令输出，可从 worker 的 `evidence` 目录读取；重建 worker 前完成所需分析。截图收集不要求两侧记录的版本相同。
+修改设置保存、关闭或页签切换时，按 [通用设置](../scenarios/settings-close-save.ts)、[角色草稿](../scenarios/role-draft-close.ts) 和 [设置页签面板关联](../scenarios/settings-tab-panels.ts) 在场景 worker 中复核；需要长期回归时由用户加入场景集合。
 
-## 进度与停止
+## 临时 UI 检查与手动预览
 
-```sh
-vp run playground:status -- --variant <variant> --environment <environment>
-vp run playground:session-tail -- --variant <variant> --environment <environment> --worker <N> --scenario <id> --limit 10
-vp run playground:stop-task -- --variant <variant> --environment <environment> --worker <N>
-vp run playground:stop -- --variant <variant> --environment <environment>
-```
+已有场景 worker 时直接使用它并记录结果。临时检查和手动预览各用独立的 adapted worker，不写入场景结果。
 
-长批次定期检查进度、最后事件和 `latestAge`。持续重复工具调用、长期无进展或偏离任务时执行 `stop-task`：写入停止请求并停止该 worker 容器，结束服务端模型调用与子进程。runner 异常或超时也会停止对应容器；批次不再给已停止的 worker 派发任务，有未运行场景时返回非零。重跑时用 `prepare --reuse` 重启已准备的 worker，沿用安装好的 profile 和插件，再执行 `bootstrap` 和所需场景。插件构建变化时用普通 `prepare` 安装新产物。结束后用 `stop` 停止剩余容器。
+| 用途 | 构建并打开 | 清空并重建 | 停止 |
+| --- | --- | --- | --- |
+| 临时 UI 检查 | `vp run playground:ui:open` | `vp run playground:ui:reset` | `vp run playground:ui:close` |
+| 手动预览 | `vp run playground:open` | `vp run playground:reset` | `vp run playground:close` |
 
-手动预览使用 `playground:open`、`playground:close`、`playground:reset`，对应 adapted/preview，不参与批次场景选择。用 `vp run playground:open -- --port 8989` 可指定预览端口。普通 `prepare` 和 `playground:open` 保留已有工作区与会话，并为 adapted 安装当前打包产物。已有工作区的 ID、名称、顺序、会话归属、置顶和归档状态会保留，缺少的场景工作区会补齐。`--reset` 和 `playground:reset` 清空对应 worker 的本地数据。
+代码变化后重新打开即可安装新构建。普通打开保留工作区和会话，按当前配置重写初值。可追加 `-- --port 8989` 指定端口。启动时输出的本地 URL 也保存在 `config.runtime.workersDir` 下的 `adapted/<ui 或 preview>/w0/web-url.txt`。按 [ui.md](./ui.md) 操作浏览器，先关闭浏览器 session 再停止 worker。
 
-Agent 客户端交互验证使用独立的 `playground:ui:open`，见 [ui.md](./ui.md)。
+## 修改验证场后
 
-## 修改后的检查
-
-修改后运行 `vp run ci`（含根项目与 playground 类型检查）。场景集合、runner 和结果文档按各自改动验证；真实模型运行由用户按需触发。
+执行 `vp run ci` 和 `vp run playground:gap-lock -- --check`。真实会话按需运行。

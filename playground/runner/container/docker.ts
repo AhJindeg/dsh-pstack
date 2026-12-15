@@ -1,7 +1,7 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 import type { ProviderPlan } from "../config/provider.ts";
-import { stopRequestFile, type WorkerPaths } from "../worker/worker.ts";
+import { type WorkerPaths } from "../worker/worker.ts";
 import { docker } from "./docker-command.ts";
 import { requireImage } from "./image.ts";
 import {
@@ -48,9 +48,26 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
 }
 
+/** A launch can be interrupted before the URL is saved. Also clean up stale URL files. */
+export function webWorkersToStop(workers: WorkerPaths[]): WorkerPaths[] {
+  if (!workers.length) return [];
+  const result = docker([
+    "ps",
+    "-a",
+    "--filter",
+    "name=^/dsh-playground-",
+    "--format",
+    "{{.Names}}",
+  ]);
+  if (result.status !== 0)
+    throw new Error(`cannot list worker containers: ${result.err || result.out}`);
+  const names = new Set(result.out.trim().split(/\r?\n/));
+  return workers.filter((worker) => names.has(worker.containerName) || existsSync(worker.urlFile));
+}
+
 /**
  * One Docker container per worker. Only the fixed /dsh paths are mounted, so every
- * absolute path recorded in a session or a RunRecord is container-local.
+ * absolute path recorded in a session is container-local.
  */
 export class DockerSandbox {
   start(
@@ -87,7 +104,6 @@ export class DockerSandbox {
         url.port = String(port);
         mkdirSync(paths.root, { recursive: true });
         writeFileSync(paths.logFile, `${tail}\n`);
-        rmSync(stopRequestFile(paths), { force: true });
         writeFileSync(paths.urlFile, `${url.toString()}\n`);
         return { url: url.toString(), port };
       }

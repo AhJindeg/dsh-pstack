@@ -20,7 +20,11 @@ import {
   Input,
 } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
-import type { SettingsCloseHandle, SettingsCloseOutcome } from "./settings-close.ts";
+import {
+  resolveGeneralClose,
+  type SettingsCloseHandle,
+  type SettingsCloseOutcome,
+} from "./settings-close.ts";
 import {
   CHECKPOINT_FIELD_MAXIMUM,
   DEFAULT_POTETO_CHECKPOINT_SETTINGS,
@@ -77,6 +81,10 @@ function parseDraftValue(text: string, min: number, max: number): number | undef
   return Number.isInteger(value) && value >= min && value <= max ? value : undefined;
 }
 
+function revealCheckpointError(element: HTMLDivElement | null): void {
+  element?.scrollIntoView({ block: "nearest" });
+}
+
 export function GeneralSettingsView(props: {
   api: PotetoSettingsApi;
   translations: PstackTranslations;
@@ -95,7 +103,6 @@ export function GeneralSettingsView(props: {
   const saved = useRef(DEFAULT_POTETO_CHECKPOINT_SETTINGS);
   const focusedCheckpointInput = useRef<HTMLInputElement | null>(null);
   const writes = useRef(new Map<SettingKey, Promise<boolean>>());
-  const checkpointSaveFailed = useRef(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | undefined>();
@@ -139,15 +146,14 @@ export function GeneralSettingsView(props: {
     prepareToClose() {
       focusedCheckpointInput.current?.blur();
       const finish = (results: readonly boolean[]): SettingsCloseOutcome => {
-        if (checkpointSaveFailed.current || results.includes(false)) {
-          checkpointSaveFailed.current = false;
-          return "keep-open";
-        }
         const dirty = checkpointFields.some(({ key }) => {
           const value = parseDraftValue(draft[key], 1, CHECKPOINT_FIELD_MAXIMUM[key]);
           return value !== saved.current[key];
         });
-        return dirty ? "discard" : "close";
+        return resolveGeneralClose({
+          pendingFailed: results.includes(false),
+          dirty,
+        });
       };
       const pending = [...writes.current.values()];
       return pending.length === 0 ? finish([]) : Promise.all(pending).then(finish);
@@ -176,7 +182,6 @@ export function GeneralSettingsView(props: {
         return false;
       }
     })().then((success) => {
-      if (key === "checkpoint") checkpointSaveFailed.current = !success;
       writes.current.delete(key);
       setSaving(writes.current.size > 0);
       return success;
@@ -206,7 +211,6 @@ export function GeneralSettingsView(props: {
   ] as const;
 
   const editDraft = (key: FieldKey, value: string): void => {
-    checkpointSaveFailed.current = false;
     setDraft((current) => ({ ...current, [key]: value }));
     setError(undefined);
   };
@@ -311,7 +315,11 @@ export function GeneralSettingsView(props: {
             </div>
           </SettingRow>
         ))}
-        {error?.key === "checkpoint" ? <Notice tone="error">{error.message}</Notice> : null}
+        {error?.key === "checkpoint" ? (
+          <Notice ref={revealCheckpointError} tone="error">
+            {error.message}
+          </Notice>
+        ) : null}
       </SettingGroup>
     </div>
   );

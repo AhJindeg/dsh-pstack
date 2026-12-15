@@ -1,11 +1,10 @@
-import type { RunEnvironment, EnvironmentMatrix } from "../types.ts";
+import type { EnvironmentMatrix } from "../types.ts";
 
 /** Capability probes run in base unless a probe explicitly requires a special environment. */
 export const environments: readonly EnvironmentMatrix[] = [
   {
     id: "preview",
-    description:
-      "手动预览专用环境，仅供 playground:open 启动 adapted/preview worker，不参与 probe 选择。",
+    description: "手动预览适配插件。",
     kind: "capability",
     enabledPluginPackages: [],
   },
@@ -30,6 +29,10 @@ export const environments: readonly EnvironmentMatrix[] = [
   },
 ];
 
+export function isManualEnvironment(id: string): boolean {
+  return id === "preview" || id === "ui";
+}
+
 /** Stable index used to give each environment a disjoint host-port block. */
 export function environmentOffset(id: string): number {
   const index = environments.findIndex((environment) => environment.id === id);
@@ -37,7 +40,7 @@ export function environmentOffset(id: string): number {
   return index;
 }
 
-export function environmentMatrix(id: string): RunEnvironment["matrix"] {
+export function environmentMatrix(id: string): EnvironmentMatrix {
   if (id.trim() === "") throw new Error("playground environment id is required");
   const matrix = environments.find((entry) => entry.id === id);
   if (!matrix) throw new Error(`unknown playground environment: ${id}`);
