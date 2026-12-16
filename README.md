@@ -255,6 +255,12 @@ If the error mentions a `poteto/mode` event, open **Configure → Repair → Sca
 
 Releases are grouped by supported DSH range. Each table lists the dsh-pstack releases and the pstack version each bundles.
 
+**DSH `>=0.3.0-alpha.1`**
+
+| dsh-pstack release | pstack version |
+|---|---|
+| `0.6.0` | `0.15.51` |
+
 **DSH `>=0.2.3-alpha.3`**
 
 | dsh-pstack release | pstack version |
@@ -267,14 +273,6 @@ Releases are grouped by supported DSH range. Each table lists the dsh-pstack rel
 | dsh-pstack release | pstack version |
 |---|---|
 | `0.6.0-rc.1` | `0.15.48` |
-
-**DSH `>=0.2.2-rc.2`**
-
-| dsh-pstack release | pstack version |
-|---|---|
-| `0.5.2` | `0.15.43` |
-| `0.5.1` | `0.15.43` |
-| `0.5.0` | `0.15.43` |
 
 Older DSH baselines move to [compatibility history](./docs/compatibility-history.md).
 
