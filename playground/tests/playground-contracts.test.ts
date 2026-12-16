@@ -282,6 +282,46 @@ describe("fromHost DeepSeek routes", () => {
     }
   });
 
+  it("resolves apiKeyEnv from prefixed Vite loadEnv values", () => {
+    const { dir, file } = tempPatch([
+      {
+        id: "llm-pi-ai",
+        config: {
+          providers: {
+            "host-pi": {
+              apiKeyEnv: "HOST_PI_KEY",
+              reasoning: "low",
+              models: [{ id: "pi-model", reasoningEfforts: { low: "low" } }],
+            },
+          },
+        },
+      },
+      { id: "llm-deepseek", config: { apiKeyEnv: "HOST_DS_KEY" } },
+    ]);
+    try {
+      const providers = fromHost(
+        {
+          "host-pi": { models: [{ id: "pi-model", efforts: ["low"] }], reasoning: "low" },
+          "deepseek-official": { models: [{ id: "deepseek-flash" }], reasoning: "high" },
+        },
+        {
+          file,
+          env: {
+            PLAYGROUND_HOST_PI_KEY: "pi-secret",
+            PLAYGROUND_HOST_DS_KEY: "ds-secret",
+          },
+        },
+      );
+      expect(providers["host-pi"]).toMatchObject({ apiKey: "pi-secret", apiKeyEnv: "HOST_PI_KEY" });
+      expect(providers["deepseek-official"]).toMatchObject({
+        apiKey: "ds-secret",
+        apiKeyEnv: "HOST_DS_KEY",
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("rejects per-model efforts, which a DeepSeek route does not read", () => {
     const { dir, file } = tempPatch([]);
     try {
