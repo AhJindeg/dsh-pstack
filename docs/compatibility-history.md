@@ -2,6 +2,12 @@
 
 Older DSH compatibility baselines, newest first. The root README keeps the latest three ranges.
 
+**DSH `>=0.2.3-alpha.2`**
+
+| dsh-pstack release | pstack version |
+|---|---|
+| `0.6.0-rc.1` | `0.15.48` |
+
 **DSH `>=0.2.2-rc.2`**
 
 | dsh-pstack release | pstack version |

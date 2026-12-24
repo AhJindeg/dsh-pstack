@@ -269,6 +269,12 @@ dsh-pstack 的 DSH 相关包的 peer 版本固定为构建时的 DSH 基线。�
 
 下表按支持的 DSH 范围分组，列出各 dsh-pstack 发布版本及其打包的 pstack 版本。
 
+**DSH `>=0.4.0-alpha.1`**
+
+| dsh-pstack 发布版本 | pstack 版本 |
+|---|---|
+| `0.7.0-rc.1` | `0.15.51` |
+
 **DSH `>=0.3.0-alpha.1`**
 
 | dsh-pstack 发布版本 | pstack 版本 |
@@ -282,12 +288,6 @@ dsh-pstack 的 DSH 相关包的 peer 版本固定为构建时的 DSH 基线。�
 |---|---|
 | `0.6.0-rc.3` | `0.15.51` |
 | `0.6.0-rc.2` | `0.15.49` |
-
-**DSH `>=0.2.3-alpha.2`**
-
-| dsh-pstack 发布版本 | pstack 版本 |
-|---|---|
-| `0.6.0-rc.1` | `0.15.48` |
 
 更早的 DSH 基线移到[兼容历史](./docs/compatibility-history.zh.md)。
 

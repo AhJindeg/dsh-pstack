@@ -269,6 +269,12 @@ dsh-pstack pins the peer versions of its DSH packages to the DSH baseline it was
 
 Releases are grouped by supported DSH range. Each table lists the dsh-pstack releases and the pstack version each bundles.
 
+**DSH `>=0.4.0-alpha.1`**
+
+| dsh-pstack release | pstack version |
+|---|---|
+| `0.7.0-rc.1` | `0.15.51` |
+
 **DSH `>=0.3.0-alpha.1`**
 
 | dsh-pstack release | pstack version |
@@ -282,12 +288,6 @@ Releases are grouped by supported DSH range. Each table lists the dsh-pstack rel
 |---|---|
 | `0.6.0-rc.3` | `0.15.51` |
 | `0.6.0-rc.2` | `0.15.49` |
-
-**DSH `>=0.2.3-alpha.2`**
-
-| dsh-pstack release | pstack version |
-|---|---|
-| `0.6.0-rc.1` | `0.15.48` |
 
 Older DSH baselines move to [compatibility history](./docs/compatibility-history.md).
 
