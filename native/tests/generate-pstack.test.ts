@@ -85,4 +85,46 @@ describe("native tree generation", () => {
       renderPstack(tree({ "skills/probe/SKILL.md": "---\nname: probe\n---\nUse `Task`." }), "DSH"),
     ).toThrow(/no H1/);
   });
+
+  it("injects the adapter for skills that mention only local replacements", () => {
+    for (const term of [
+      "Run `/deslop` before commit.",
+      "Use the create-skill workflow to author it.",
+      "Use `control-ui` to check the screen.",
+      "Use `control-cli` to drive the terminal.",
+      "Keep the loop alive with `/loop`.",
+      "Use cursor-team-kit from the marketplace.",
+    ]) {
+      const { files, wrappedCount } = renderPstack(
+        tree({
+          "skills/probe/SKILL.md": `---\nname: probe\n---\n# Probe\n\n${term}\n`,
+        }),
+        "DSH",
+      );
+      expect(wrappedCount, term).toBe(1);
+      expect(files.get("skills/probe/SKILL.md")!.bytes.toString()).toContain("DSH adapter");
+    }
+  });
+
+  it("does not inject the adapter for ordinary words that resemble local replacements", () => {
+    const { wrappedCount } = renderPstack(
+      tree({
+        "skills/probe/SKILL.md":
+          "---\nname: probe\n---\n# Probe\n\nWrite a short report about the control group and a for loop.\n",
+      }),
+      "DSH",
+    );
+    expect(wrappedCount).toBe(0);
+  });
+
+  it("keeps CRLF line endings when injecting into a Windows checkout", () => {
+    const source = tree({
+      "skills/probe/SKILL.md": "---\r\nname: probe\r\n---\r\n# Probe\r\n\r\nUse `Task`.\r\n",
+    });
+    const { files, wrappedCount } = renderPstack(source, "DSH");
+    expect(wrappedCount).toBe(1);
+    const rendered = files.get("skills/probe/SKILL.md")!.bytes.toString();
+    expect(rendered).toContain("DSH adapter");
+    expect(rendered.replace(/\r\n/g, "")).not.toContain("\n");
+  });
 });

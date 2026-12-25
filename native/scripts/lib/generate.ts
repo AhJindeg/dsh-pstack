@@ -36,6 +36,10 @@ const TERMS: { key: string; re: RegExp }[] = [
   { key: "gpt-", re: /\bgpt-\d/ },
   { key: "inherit-parent", re: /inherit-parent/ },
   { key: "pstack-models.mdc", re: /pstack-models\.mdc/ },
+  { key: "`/deslop`", re: /\/deslop\b|cursor-team-kit/ },
+  { key: "`create-skill`", re: /\bcreate-skill\b/ },
+  { key: "`/loop`", re: /`\/loop`|\/loop\b/ },
+  { key: "control-ui, control-cli", re: /\bcontrol-(?:ui|cli)\b/ },
   { key: ".cursor/skills/", re: /\.cursor\/skills/ },
   { key: "~/.cursor/plugins/", re: /\.cursor\/plugins|\.cursor-plugin/ },
   { key: ".cursor/rules/", re: /\.cursor\/rules|always-applied rule/ },
@@ -70,10 +74,10 @@ function classify(
   )) {
     const text = source.get(path)!.bytes.toString("utf8");
     for (const term of TERMS) if (term.re.test(text)) terms.add(term.key);
-    if (text.split("\n").some(namesBareSkill)) terms.add(ROUTE_KEY);
+    if (text.split(/\r?\n/).some(namesBareSkill)) terms.add(ROUTE_KEY);
   }
   const text = source.get(`${dir}SKILL.md`)!.bytes.toString("utf8");
-  const frontmatter = text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+  const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
   const name = frontmatter
     .match(/^name:(.*)$/m)?.[1]
     ?.trim()
@@ -116,10 +120,13 @@ export function renderPstack(
   files.set(ADAPTER_TREE, { bytes: Buffer.from(adapterText), executable: false });
   for (const [skill, { wrap }] of classes) {
     const entry = files.get(`skills/${skill}/SKILL.md`)!;
-    if (wrap)
+    if (wrap) {
+      const text = entry.bytes.toString("utf8");
+      const eol = text.includes("\r\n") ? "\r\n" : "\n";
       entry.bytes = Buffer.from(
-        entry.bytes.toString("utf8").replace(/^(# .*)\n+/m, `$1\n\n${INJECTION}\n\n`),
+        text.replace(/^(# .*)(?:\r?\n)+/m, `$1${eol}${eol}${INJECTION}${eol}${eol}`),
       );
+    }
   }
   for (const [path, entry] of files) {
     if (!path.endsWith(".md")) continue;
