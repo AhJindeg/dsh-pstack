@@ -39,6 +39,7 @@
 | `auto` / `inherit-parent` | `dsh-tool-subagent/src/index.ts` 的 `settingsDefaultRoute` 在省略路由参数、工具启用模型选择且工具与 provider 均无路由默认值时，读取 `SubagentModelSelectionConfig.defaultRoute()`（`src/model-selection-settings.ts` 的 `defaultModel` 配置）；标准 spawn 工具由此采用宿主默认子代理路由，未配置时回退父级。宿主授权开关 `allowedRoutes()` 只管显式选择，与该默认值独立。 |
 | `pstack-models.mdc` / `~/.cursor/rules/pstack-models.mdc` | `dsh-agent-instructions/src/config.ts` 的 `DEFAULT_INSTRUCTION_FILE_CANDIDATES` 与 `DEFAULT_LOCAL_INSTRUCTION_FILE_CANDIDATES` 定义 AGENTS 链；`dsh-base` 无 `.mdc` rules 目录，也不读 `$DSH_HOME/pstack/models.json` |
 | 角色值 `<model> <effort>` | `dsh-tool-subagent` 的 `provider`、`model`、`reasoning_effort` 三个独立参数 |
+| 多席位角色未配置路由 | `dsh-tool-subagent/src/index.ts` 的 `settingsDefaultRoute` 与 `dsh-subagent` 的默认继承规则在未配置路由时沿用父级；没有独立路由就没有跨模型或跨厂商席位。 |
 
 ## setup-pstack
 
@@ -56,7 +57,7 @@
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `dsh-app-boot/src/profile.ts` 的 `PROFILES_DIR`/`PROFILE_PATCH_FILENAME`；`dsh-package-manifest/src/types.ts` 的 `DshPackageManifest`/`DshManifest` |
 | `.cursor/rules/*.mdc`, always-applied rules | `dsh-agent-instructions` 的 `AGENTS.md`/`AGENTS.local.md`/`CLAUDE.md`/`CLAUDE.local.md` 链与 `$DSH_HOME/AGENTS.md`、`$DSH_AGENTS_HOME/AGENTS.md`（`files.ts` 的 `executionHostHomeFiles` 与 `render.ts` 的 `USER_GLOBAL_DIRECTORIES`） |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | 生成器的本地复制目标，不涉及运行时下载 |
-| `~/.cursor/projects/<slug>/agent-transcripts/` | `dsh-session-persistence-jsonl` 的 `src/format.ts` `projectDir`/`sessionDir`/`logPath`：根目录默认为 `$DSH_HOME/sessions`（`dsh-base/cordis.patch.yml` 的 `dshHomePath('sessions')`），项目目录为规范化 cwd 的 `--<normalized-cwd>--`（无 cwd 为 `_no-cwd`），当前 `SESSION_FORMAT_VERSION=4`，默认 zstd 生成 `session.v4.jsonl.zstd`；可选 `dsh-experimental-session-search` 经 `dsh-tool-session-query` 提供 `session_search` 等工具 |
+| `~/.cursor/projects/<slug>/agent-transcripts/` | `dsh-session-persistence-jsonl` 的 `src/format.ts` `projectDir`/`sessionDir`/`logPath`：根目录默认为 `$DSH_HOME/sessions`（`dsh-base/cordis.patch.yml` 的 `dshHomePath('sessions')`），项目目录为规范化 cwd 的 `--<normalized-cwd>--`（无 cwd 为 `_no-cwd`），当前 `SESSION_FORMAT_VERSION=4`，默认 zstd 生成 `session.v4.jsonl.zstd`。日志是 JSONL 事件记录，`user/message` 与 `assistant/message` 分别是用户和助手消息；可选 `dsh-experimental-session-search` 经 `dsh-tool-session-query` 提供 `session_search` 等工具，未启用时可用 Node `zlib.zstdDecompressSync` 解压读取。 |
 
 ## Cursor-only features
 
@@ -66,3 +67,5 @@
 | Bugbot | 没有 Bugbot 服务；GitHub PR 只是普通 review thread，可用宿主 `gh` 操作 |
 | Cursor cloud agents | `dsh-tool-subagent` 无云代理；可选 `dsh-experimental-tool-worktree` 提供本地 `enter_worktree`/`exit_worktree` |
 | 内置 PR 工具 | 没有内置 PR 工具；由宿主 `gh` 通过 `bash` 执行，可选择性启用 `dsh-experimental-forge-bundle` |
+| Custom Mode | `dsh-skill` 与 `dsh-tool-skill` 只在用户 `/name` 手势或模型调用 `skill` 时加载技能，会话没有常驻模式开关；每个任务显式调用 `/poteto-mode`。 |
+| Inline video playback | `dsh-client-ui-attachment` 只把图片和图片画廊内联渲染；`dsh-client-ui-sidebar-documentpreview/src/client/document/unviewable.ts` 把 mp4、mov、avi、mkv、webm 列为不可预览的二进制；`dsh-tool-present` 只登记可打开的文件路径，不提供播放器。 |

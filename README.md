@@ -52,7 +52,7 @@ Real-session results are in [Port verification](#-port-verification); the Cursor
 ## 🚀 Quick start
 
 > [!IMPORTANT]
-> Requires DSH `>=0.4.0-alpha.1` and Node.js `>=24.22.3`. Each release's DSH range is in [Compatibility](#compatibility).
+> Requires DSH `>=0.4.0-alpha.1` and Node.js `>=24.22.3`. The optional GitHub PR watcher additionally requires Bun `>=1.1.5`; without Bun the agent falls back to `gh` commands. Each release's DSH range is in [Compatibility](#compatibility).
 
 1. **Install the plugin.**
 
@@ -221,6 +221,9 @@ The main differences from running pstack in Cursor:
 | Bugbot | Cannot start, configure, or wait for Bugbot. Existing Bugbot comments remain ordinary PR review threads. |
 | PR workflows | The agent uses `gh` and Git commands. The optional forge plugin adds worktree tools and a PR panel. |
 | Diagrams and media | Standard DSH displays images and SVG inline; Mermaid stays text, and audio/video appears as file cards. Use project tools or external renderers for files. See the [video playback results](./playground/results/inline-video-playback/result.md). |
+| Session transcripts | The agent reads DSH session logs at `$DSH_HOME/sessions/<project-key>/<session-id>/session.v4.jsonl.zstd`, which are zstd-compressed JSONL event logs, or uses optional session search tools. Transcript-mining skills no longer use Cursor transcript paths. |
+| Helper runtimes | Logging and worktree audit helpers run on Node.js 24.22.3 or newer with no extra tools. The GitHub PR watcher requires Bun `>=1.1.5`; without Bun the agent reports it and uses `gh` commands instead. |
+| Role models | Roles with no configured route inherit the parent session route. Multi-model panels and cross-vendor review need at least one configured other-vendor route, configured with `/setup-pstack`. |
 
 ## ❓ FAQ
 
