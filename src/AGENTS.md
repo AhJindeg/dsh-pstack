@@ -5,7 +5,6 @@
 ## 适配交付物
 
 - `dsh.md` 与 `dsh.zh.md` 维护随包适配答案，规则见 [../docs/dsh-adapter.md](../docs/dsh-adapter.md)。按上游路径替换发布资源时，同步[替换记录](./pstack-overrides/OVERRIDES.md)。
-- 上游不存在的 DSH 专用辅助脚本放 `src/pstack-additions/`，路径与 `dist/pstack/` 对齐，不占用上游替换文件清单。
 - `docs/extensions.md` 登记非缺口扩展，`docs/regressions.md` 登记跨移植回归，`docs/dsh-tool-adapters.md` 定义包装原生工具的契约与升级核查。
 
 ## 构建与依赖

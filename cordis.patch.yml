@@ -148,8 +148,6 @@
             config:
               provider: spawn
               maxDepth: 2
-          - id: readonly-policy
-            name: dsh-pstack/readonly
     - id: preset-readonly
       name: "dsh-pstack/preset"
       config:

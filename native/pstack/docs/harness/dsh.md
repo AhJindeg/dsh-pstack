@@ -61,7 +61,7 @@ Use the calling interface DSH provides for each mapped tool:
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | A profile is `$DSH_HOME/profiles/<name>/`, holding `cordis.patch.yml`; a plugin manifest is the `dsh` section of its `package.json`. |
 | `.cursor/rules/*.mdc`, always-applied rules | General rules use the `AGENTS.md` chain; DeepSeek Harness never reads `.mdc`. Project `AGENTS.md`/`AGENTS.local.md` (`CLAUDE.md` accepted), `$DSH_HOME/AGENTS.md`, and `$DSH_AGENTS_HOME/AGENTS.md`. |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when the file exists. Read the local copy and never fetch it; give the user the URL when needed. |
-| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<project-key>/<session-id>/session.v4.jsonl.zstd` holds one zstd-compressed version 4 JSONL event log per session, with `user/message` and `assistant/message` records rather than one chat message per line. Use session search tools when available; otherwise decompress with Node `zlib.zstdDecompressSync` and read the event records, do not grep the compressed file. |
+| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<project-key>/<session-id>/`, one log per session. Optional session search adds model-facing search tools. |
 
 ## Cursor-only features
 
@@ -73,5 +73,3 @@ For a skipped step, write `Skipped in DeepSeek Harness: <step>. <reason>.` and c
 | Bugbot | Treat PR comments as ordinary review threads and use the step's `gh` command; skip starting or waiting for Bugbot when there is no check or comment. |
 | Cursor cloud agents | Map `environment: "cloud"` to a local worktree; skip steps that need the cloud machine itself. |
 | A built-in PR tool | Use the step's `gh` command through `bash`; that is not a skip, so write no line. |
-| Custom Mode | No always-on mode exists in DeepSeek Harness; start each task with `/poteto-mode`. |
-| Inline video playback | Standard DSH shows audio and video as file cards and cannot play them inline; render the mp4 and deliver it as a file with `present` or its path, then summarize it in text and say playback is unavailable. |

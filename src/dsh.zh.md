@@ -72,7 +72,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | 在 `SKILL.md` 旁解析包资源；插件 manifest 是 `package.json` 的 `dsh` 段。 |
 | `.cursor/rules/*.mdc`, always-applied rules | `AGENTS.md` 兼容链。DeepSeek Harness 不读取 `.mdc`。 |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | 包内存在该文件时使用 `<pstack>/<path>`。读取本地副本，需要链接时给用户公开 URL。 |
-| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<project-key>/<session-id>/session.v4.jsonl.zstd` 每个会话保存一个 zstd 压缩的版本 4 JSONL 事件日志，包含 `user/message` 和 `assistant/message` 记录，而不是一行一条聊天消息。有会话搜索工具时优先使用；否则用 Node 的 `zlib.zstdDecompressSync` 解压并读取事件记录，不要对压缩文件执行 grep。 |
+| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<project-key>/<session-id>/`。可选 session search 增加面向模型的搜索工具。 |
 
 ## 本地替代
 
@@ -94,5 +94,3 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | Cursor cloud agents | 把 `environment: "cloud"` 映射到本地工作树；需要云机器的步骤跳过。 |
 | A built-in PR tool | 用 `bash` 里的步骤 `gh` 命令；这不是跳过，不写跳过行。 |
 | Cursor Projects | 按行跳过；没有持久云 Project 协调器。 |
-| Custom Mode | 不存在 Custom Mode；每个任务用 `/poteto-mode` 启动，或在**模型与推理**菜单中开启 **Poteto workflow** 开关以跨轮保持生效。 |
-| Inline video playback | 标准 DSH 把音频和视频显示为文件卡片，不能内联播放；渲染 mp4 后用 `present` 或文件路径交付，再用文字总结并说明无法内联播放。 |

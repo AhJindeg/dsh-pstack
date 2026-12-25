@@ -52,7 +52,7 @@
 ## 🚀 快速开始
 
 > [!IMPORTANT]
-> 要求 DSH `>=0.4.0-alpha.1`、Node.js `>=24.22.3`。可选的 GitHub PR watcher 还需要 Bun `>=1.1.5`；没有 Bun 时智能体改用 `gh` 命令。各发布版本支持的 DSH 范围见[兼容性](#compatibility)。
+> 要求 DSH `>=0.4.0-alpha.1`、Node.js `>=24.22.3`。各发布版本支持的 DSH 范围见[兼容性](#compatibility)。
 
 1. **安装插件。**
 
@@ -221,8 +221,6 @@
 | Bugbot | 无法启动、配置或等待 Bugbot。已有的 Bugbot 评论仍可作为 PR 评审处理。 |
 | PR 工作流 | 智能体通过 `gh` 和 Git 命令操作；可选 forge 插件提供工作树工具与 PR 面板。 |
 | 图表与媒体 | 标准 DSH 内联显示图片和 SVG；Mermaid 保留为文本，音频和视频显示为文件卡片。需要生成文件时使用项目工具或外部渲染器，实测见[视频播放结果](./playground/results/inline-video-playback/result.md)。 |
-| 会话日志 | 智能体读取 `$DSH_HOME/sessions/<project-key>/<session-id>/session.v4.jsonl.zstd`，这是 zstd 压缩的 JSONL 事件日志，或使用可选的会话搜索工具。挖掘日志的技能不再使用 Cursor 的日志路径。 |
-| 辅助工具运行时 | 日志和工作树审计脚本只依赖 Node.js 24.22.3 及更新版本，不需要额外工具。GitHub PR watcher 需要 Bun `>=1.1.5`；没有 Bun 时智能体说明情况并改用 `gh` 命令。 |
 | 角色模型 | 未配置路由的角色继承父会话路由。多模型面板和跨厂商评审至少需要一个已配置的其他厂商路由，用 `/setup-pstack` 配置。 |
 
 ## ❓ 常见问题

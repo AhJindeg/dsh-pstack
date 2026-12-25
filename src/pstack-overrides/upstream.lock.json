@@ -1,13 +1,5 @@
 {
   "docs/guide/01-setup.md": "86f1343beb84df874b9f31b9ad53dc85852a68b004cd974fb37ee130f252de0c",
-  "skills/automate-me/SKILL.md": "ffdb2db6d56b29518f50837d4e5d9194034bb3a767d77eb76efe82351ab1489c",
   "skills/poteto-help/SKILL.md": "6fe8944414549949da1f4ae23935c7b238a24c54a35b77314ce30d1a40614412",
-  "skills/poteto-mode/playbooks/babysit.md": "06fed1fa997c8899d7365fb0f21c0177084fcb8d0561841d2eca753660f63a85",
-  "skills/poteto-mode/playbooks/eval.md": "196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f",
-  "skills/poteto-mode/playbooks/session-pickup.md": "15a6b61eeb89e2dd66ab8254f7c6807694a06eb103342983a7620f10c942ecf9",
-  "skills/poteto-mode/playbooks/shipping.md": "486a6211859eeacfc9a85c7a9d2632b7dddecad189a6b2551212ef274ef1d85c",
-  "skills/poteto-mode/playbooks/worktree-cleanup.md": "2d4d3dcc9e4ddff4770c5f2a254c7915e6bbed968861cfa0c3c45bd04f99b3a5",
-  "skills/recall/SKILL.md": "1f4eda450650a7bd3948f44489a94f6c692f6a14ab9ce56ab9ed6f60c50e2258",
-  "skills/setup-pstack/SKILL.md": "9347e6a17d41c92fd9d57e689c63d81defbd63df18dbcd5e9858ab03de5994ea",
-  "skills/show-me-your-work/SKILL.md": "ec29326ac20515f2941198205bec615320a55b21659692e19650530dbf217bde"
+  "skills/setup-pstack/SKILL.md": "9347e6a17d41c92fd9d57e689c63d81defbd63df18dbcd5e9858ab03de5994ea"
 }

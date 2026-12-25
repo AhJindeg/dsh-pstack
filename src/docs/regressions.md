@@ -14,7 +14,6 @@
 | RG-002 | 调整子代理委派适配 | 角色选择与路由映射由调用方完成；`pstack_subagent` 接收模型路由，一次调用只启动一个子代理，省略路由则继承父路由 | [subagent.test.ts](../tests/subagent.test.ts) |
 | RG-003 | 升级上游角色或预算规则 | 本仓角色清单与预算映射和随包 `setup-pstack` 一致 | [role-upstream-drift.test.ts](../tests/role-upstream-drift.test.ts) |
 | RG-004 | 覆盖子代理模型路由 | `provider` 与 `model` 成对提供；`reasoning_effort` 依附完整路由，输入不完整时拒绝执行 | [subagent.test.ts](../tests/subagent.test.ts) |
-| RG-005 | 改上游技能、指南或辅助脚本 | 随包说明不引用 Cursor 日志路径或 Cursor 专属运行时；日志与工作树 helper 用 Node 24 内置能力并读取 DSH zstd 会话日志 | [pstack-scripts.test.ts](../../native/tests/pstack-scripts.test.ts) |
 
 ## 新增流程
 

@@ -72,7 +72,7 @@ When the child route changes, omitting `reasoning_effort` uses the target model'
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | Resolve package resources beside their `SKILL.md`; a plugin manifest is the `dsh` section of its `package.json`. |
 | `.cursor/rules/*.mdc`, always-applied rules | The `AGENTS.md`-compatible chain. DeepSeek Harness never reads `.mdc`. |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when the package ships it. Read the local copy and give the user the public URL when needed. |
-| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<project-key>/<session-id>/session.v4.jsonl.zstd` holds one zstd-compressed version 4 JSONL event log per session, with `user/message` and `assistant/message` records rather than one chat message per line. Use session search tools when available; otherwise decompress with Node `zlib.zstdDecompressSync` and read the event records, do not grep the compressed file. |
+| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<project-key>/<session-id>/`. Optional session search adds model-facing search tools. |
 
 ## Local replacements
 
@@ -94,5 +94,3 @@ For a skipped step, write `Skipped in DeepSeek Harness: <step>. <reason>.` and c
 | Cursor cloud agents | Map `environment: "cloud"` to a local worktree; skip steps that need the cloud machine itself. |
 | A built-in PR tool | Use the step's `gh` command through `bash`; that is not a skip, so write no line. |
 | Cursor Projects | Skip with the line; there is no persistent cloud Project coordinator. |
-| Custom Mode | No Custom Mode exists; start each task with `/poteto-mode`, or enable the **Poteto workflow** switch in the model and reasoning menu to keep it active across turns. |
-| Inline video playback | Standard DSH shows audio and video as file cards and cannot play them inline; render the mp4 and deliver it as a file with `present` or its path, then summarize it in text and say playback is unavailable. |

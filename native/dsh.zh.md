@@ -61,7 +61,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | profile 是 `$DSH_HOME/profiles/<name>/`，包含 `cordis.patch.yml`；插件 manifest 是 `package.json` 的 `dsh` 段。 |
 | `.cursor/rules/*.mdc`, always-applied rules | 通用规则使用 `AGENTS.md` 链；DeepSeek Harness 从不读取 `.mdc`。项目 `AGENTS.md`/`AGENTS.local.md`（接受 `CLAUDE.md`），以及 `$DSH_HOME/AGENTS.md` 和 `$DSH_AGENTS_HOME/AGENTS.md`。 |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | 文件存在时用 `<pstack>/<path>`。读本地副本，不要抓取；需要时把 URL 给用户。 |
-| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<project-key>/<session-id>/session.v4.jsonl.zstd` 每个会话保存一个 zstd 压缩的版本 4 JSONL 事件日志，包含 `user/message` 和 `assistant/message` 记录，而不是一行一条聊天消息。有会话搜索工具时优先使用；否则用 Node 的 `zlib.zstdDecompressSync` 解压并读取事件记录，不要对压缩文件执行 grep。 |
+| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<project-key>/<session-id>/`，每个会话一个日志。可选 session search 增加模型可见的搜索工具。 |
 
 ## Cursor 专属功能
 
@@ -73,5 +73,3 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | Bugbot | 把 PR 评论当作普通 review thread，使用步骤给的 `gh` 命令；没有 check 或评论时跳过启动或等待 Bugbot。 |
 | Cursor cloud agents | 把 `environment: "cloud"` 映射到本地 worktree；跳过需要云机器本身的步骤。 |
 | A built-in PR tool | 通过 `bash` 使用步骤给的 `gh` 命令；这不是跳过，不要写跳过行。 |
-| Custom Mode | DeepSeek Harness 没有常驻模式；每个任务用 `/poteto-mode` 启动。 |
-| Inline video playback | 标准 DSH 把音频和视频显示为文件卡片，不能内联播放；渲染 mp4 后用 `present` 或文件路径交付，再用文字总结并说明无法内联播放。 |
