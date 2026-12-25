@@ -11,10 +11,15 @@ import { setSandboxMode } from "@deepseek-ai/dsh-sandbox-policy";
 
 export const name = "pstack-readonly";
 
+const READONLY_PRESETS = new Set(["readonly", "comment-sicko"]);
+
 export function apply(ctx: Context): void {
   ctx.effect(() =>
     ctx.on("agent/created", ({ agent }) => {
-      if (agent.session.header.agentPreset === "readonly") {
+      if (
+        agent.session.header.agentPreset !== undefined &&
+        READONLY_PRESETS.has(agent.session.header.agentPreset)
+      ) {
         setSandboxMode(agent.session, "read-only");
       }
     }),
