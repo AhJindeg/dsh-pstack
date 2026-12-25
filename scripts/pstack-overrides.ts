@@ -20,7 +20,8 @@ const current = new Map<string, string>();
 for (const path of listPstackOverrides()) {
   const source = join(upstream, path);
   if (!existsSync(source)) throw new Error(`Upstream removed the overridden file ${path}.`);
-  current.set(path, createHash("sha256").update(readFileSync(source)).digest("hex"));
+  const normalized = readFileSync(source, "utf8").replace(/\r\n/g, "\n");
+  current.set(path, createHash("sha256").update(normalized).digest("hex"));
 }
 
 if (write) {
