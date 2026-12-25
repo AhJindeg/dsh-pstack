@@ -57,6 +57,14 @@ export default defineConfig({
           from: `${PSTACK_OVERRIDES}/${path}`,
           to: `dist/pstack/${posix.dirname(path)}`,
         })),
+        {
+          from: "src/pstack-additions/skills/show-me-your-work/scripts/log.mjs",
+          to: "dist/pstack/skills/show-me-your-work/scripts",
+        },
+        {
+          from: "src/pstack-additions/skills/poteto-mode/scripts/worktree-audit.mjs",
+          to: "dist/pstack/skills/poteto-mode/scripts",
+        },
         { from: "skills/.agents/skills", to: "dist/skills", rename: "vendored" },
         { from: "skills/authored", to: "dist/skills", rename: "authored" },
       ],

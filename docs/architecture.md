@@ -42,7 +42,7 @@
 ## 生成与发布
 
 1. `vp run native:fetch` 按 `native/upstream.lock.json` 恢复已发布上游，或由 `vp run native:fetch:latest` 更新到上游最近一次升版提交。缺少 lock 时按最新升版建立钉定。`vp run native:generate` 从 `native/upstream/` 和 `native/dsh.md` 生成唯一的 `native/pstack/`。CLI 处理 I/O，`native/scripts/lib/` 负责纯转换。基准能力、依据及缺口分别见 `native/dsh.md`、`dsh-evidence.md`、`gaps.json`。[基准维护](../native/AGENTS.md)
-2. 移植上游技能时先在 playground 审核，再改生成器或手写来源。用 `vp run native:generate` 更新生成树并提交产物。`vp run build` 构建 Host/Client，直接使用工作树中的 `native/pstack/`，将生成树、`src/dsh.md` 和 `src/pstack-overrides/pstack/` 中的替换文件装配到 `dist/pstack/`。替换文件沿用上游相对路径，`vp run overrides:check` 检查对应的上游文件是否变动。`src/lib/paths.ts` 定位发布资源。变更原因和复核流程见[替换记录](../src/pstack-overrides/OVERRIDES.md)。
+2. 移植上游技能时先在 playground 审核，再改生成器或手写来源。用 `vp run native:generate` 更新生成树并提交产物。`vp run build` 构建 Host/Client，直接使用工作树中的 `native/pstack/`，将生成树、`src/dsh.md` 和 `src/pstack-overrides/pstack/` 中的替换文件装配到 `dist/pstack/`。替换文件沿用上游相对路径，`vp run overrides:check` 检查对应的上游文件是否变动。`src/pstack-additions/` 下的 DSH 专用辅助脚本按 `dist/pstack/` 的相对路径直接复制，只承载上游不存在的文件，不参与替换锁。`src/lib/paths.ts` 定位发布资源。变更原因和复核流程见[替换记录](../src/pstack-overrides/OVERRIDES.md)。
 3. 构建按原样将 `skills/.agents/skills/`、`skills/authored/` 复制至 `dist/skills/vendored/`、`dist/skills/authored/`，补丁通过 `bundledSkillDir` 定位。[技能来源与同步](../skills/AGENTS.md)
 
 ## 发布元数据
